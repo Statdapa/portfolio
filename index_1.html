@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statdapa — AI + Web3 Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:     #080808;
+    --bg2:    #0e0e0e;
+    --bg3:    #141414;
+    --bg4:    #1a1a1a;
+    --white:  #f8f8f8;
+    --silver: #c8c8c8;
+    --muted:  #555555;
+    --border: #1f1f1f;
+    --border2:#2e2e2e;
+    --accent: #ffffff;
+    --dim:    rgba(255,255,255,0.06);
+    --mono:   'Space Mono', monospace;
+    --display:'Cormorant Garamond', Georgia, serif;
+    --sans:   'Outfit', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--sans);
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── BLOCKCHAIN CANVAS ── */
+  #blockchain-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.35;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    opacity: 0.5;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 3rem;
+    background: rgba(8,8,8,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--mono); font-size: 13px;
+    color: var(--white); letter-spacing: 0.08em; font-weight: 700;
+  }
+  .nav-logo span { color: var(--muted); font-weight: 400; }
+  .nav-links { display: flex; gap: 2.5rem; }
+  .nav-links a {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted); text-decoration: none;
+    transition: color .2s; position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -3px; left: 0; right: 0;
+    height: 1px; background: var(--white);
+    transform: scaleX(0); transform-origin: left; transition: transform .25s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+
+  /* ── SECTIONS ── */
+  section { position: relative; z-index: 2; }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 9rem 3rem 5rem;
+    max-width: 1160px; margin: 0 auto;
+  }
+  .hero-inner { width: 100%; }
+  .hero-tag {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--muted); letter-spacing: 0.25em; text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0; animation: fadeUp .7s .15s forwards;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .hero-tag::before { content: ''; display: inline-block; width: 28px; height: 1px; background: var(--muted); }
+  .hero-tag .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--white);
+    animation: pulse 2.2s ease-in-out infinite; display: inline-block;
+  }
+  .hero-name {
+    font-family: var(--display);
+    font-size: clamp(4.5rem, 11vw, 10rem);
+    font-weight: 300; line-height: 0.9;
+    letter-spacing: -0.02em; margin-bottom: 1.75rem;
+    opacity: 0; animation: fadeUp .7s .3s forwards;
+  }
+  .hero-name .outlined {
+    -webkit-text-stroke: 1px var(--silver); color: transparent;
+    display: block; font-style: italic; font-weight: 300;
+  }
+  .hero-desc {
+    font-family: var(--sans); font-size: 1.05rem; font-weight: 300;
+    color: var(--muted); max-width: 500px; line-height: 1.85;
+    margin-bottom: 3rem; opacity: 0; animation: fadeUp .7s .45s forwards;
+    letter-spacing: 0.01em;
+  }
+  .hero-desc strong { color: var(--silver); font-weight: 500; }
+  .hero-cta {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    opacity: 0; animation: fadeUp .7s .6s forwards;
+  }
+  .btn-primary {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: .9rem 2rem; background: var(--white); color: var(--bg);
+    border: none; border-radius: 1px; text-decoration: none; font-weight: 700;
+    transition: background .2s, transform .2s;
+  }
+  .btn-primary:hover { background: var(--silver); transform: translateY(-2px); }
+  .btn-ghost {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: .9rem 2rem; background: transparent; color: var(--silver);
+    border: 1px solid var(--border2); border-radius: 1px; text-decoration: none;
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .btn-ghost:hover { border-color: var(--white); color: var(--white); transform: translateY(-2px); }
+  .hero-stats {
+    position: absolute; right: 3rem; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 2.5rem;
+    opacity: 0; animation: fadeLeft .7s .75s forwards;
+  }
+  .stat { text-align: right; }
+  .stat-num {
+    font-family: var(--display); font-size: 3rem; font-weight: 300;
+    color: var(--white); display: block; line-height: 1; letter-spacing: -0.02em;
+  }
+  .stat-label {
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted); display: block; margin-top: 4px;
+  }
+  .hero-line {
+    position: absolute; bottom: 3rem; left: 3rem;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--border2);
+    opacity: 0; animation: fadeUp .6s 1s forwards;
+  }
+
+  /* ── DIVIDER ── */
+  .section-divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* ── STACK ── */
+  #stack { padding: 7rem 3rem; max-width: 1160px; margin: 0 auto; }
+  .section-eyebrow {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-eyebrow::before { content: ''; display: inline-block; width: 20px; height: 1px; background: var(--muted); }
+  .section-title {
+    font-family: var(--display);
+    font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+    font-weight: 300; letter-spacing: -0.02em;
+    margin-bottom: 3.5rem; line-height: 1.05; color: var(--white);
+  }
+  .section-title em { font-style: italic; color: var(--silver); }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1px; background: var(--border); border: 1px solid var(--border);
+  }
+  .stack-item {
+    background: var(--bg2); padding: 1.75rem 1.5rem;
+    transition: background .2s; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .stack-item::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: var(--white); transform: scaleX(0); transform-origin: left; transition: transform .3s;
+  }
+  .stack-item:hover { background: var(--bg3); }
+  .stack-item:hover::after { transform: scaleX(1); }
+  .stack-icon { width: 28px; height: 28px; flex-shrink: 0; }
+  .stack-icon svg { width: 100%; height: 100%; }
+  .stack-name { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; }
+  .stack-type { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.12em; }
+
+  /* ── PROJECTS ── */
+  #projects {
+    padding: 7rem 3rem;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .projects-inner { max-width: 1160px; margin: 0 auto; }
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: 1px; background: var(--border); border: 1px solid var(--border);
+  }
+  .project-card {
+    background: var(--bg); padding: 2.25rem;
+    position: relative; overflow: hidden;
+    transition: background .25s;
+    text-decoration: none; color: inherit; display: block;
+  }
+  .project-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, var(--white), transparent);
+    transform: scaleX(0); transform-origin: left; transition: transform .35s;
+  }
+  .project-card:hover { background: var(--bg3); }
+  .project-card:hover::before { transform: scaleX(1); }
+  .project-num { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.18em; margin-bottom: 1.25rem; }
+  .project-title { font-family: var(--display); font-size: 1.7rem; font-weight: 400; margin-bottom: 0.4rem; letter-spacing: -0.01em; line-height: 1.1; color: var(--white); }
+  .project-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.1em; margin-bottom: 1.25rem; }
+  .project-desc { font-size: 14px; font-weight: 300; color: var(--muted); line-height: 1.75; margin-bottom: 1.75rem; letter-spacing: 0.01em; }
+  .project-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.75rem; }
+  .tag { font-family: var(--mono); font-size: 9px; padding: 4px 10px; border: 1px solid var(--border2); color: var(--muted); letter-spacing: 0.08em; border-radius: 1px; }
+  .tag.hi { border-color: rgba(255,255,255,0.2); color: var(--silver); }
+  .project-links { display: flex; gap: 1.25rem; }
+  .project-link {
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); text-decoration: none; transition: color .2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .project-link:hover { color: var(--white); }
+  .project-link::after { content: '↗'; font-size: 11px; }
+  .project-card.featured { grid-column: 1 / -1; }
+  .featured-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+  .featured-visual {
+    background: var(--bg3); border: 1px solid var(--border2);
+    padding: 1.5rem; display: flex; flex-direction: column; gap: 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden; border-radius: 1px;
+  }
+  .terminal-line { display: flex; gap: 8px; align-items: flex-start; }
+  .terminal-prompt { color: var(--silver); flex-shrink: 0; }
+  .terminal-cmd { color: var(--white); }
+  .terminal-out { color: var(--muted); padding-left: 16px; }
+  .terminal-out.hi { color: var(--silver); }
+  .terminal-cursor { display: inline-block; width: 7px; height: 13px; background: var(--silver); vertical-align: bottom; animation: blink 1s step-end infinite; }
+
+  /* ── JOURNEY ── */
+  #journey { padding: 7rem 3rem; max-width: 1160px; margin: 0 auto; }
+  .timeline-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 4rem; }
+  .timeline-year { font-family: var(--display); font-size: clamp(5rem, 12vw, 10rem); font-weight: 300; color: var(--border2); line-height: 1; letter-spacing: -0.04em; pointer-events: none; user-select: none; }
+  .timeline { position: relative; padding-left: 2px; }
+  .timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, var(--silver), var(--border)); }
+  .timeline-item { position: relative; padding: 0 0 3rem 2.5rem; }
+  .timeline-item::before { content: ''; position: absolute; left: -4px; top: 8px; width: 9px; height: 9px; background: var(--white); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--border2); }
+  .timeline-item.upcoming::before { background: var(--bg3); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--border); }
+  .timeline-date { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.18em; margin-bottom: 6px; }
+  .timeline-title { font-family: var(--display); font-size: 1.35rem; font-weight: 400; margin-bottom: 6px; color: var(--white); letter-spacing: -0.01em; }
+  .timeline-desc { font-size: 13px; font-weight: 300; color: var(--muted); line-height: 1.7; max-width: 520px; letter-spacing: 0.01em; }
+  .timeline-badge { display: inline-block; font-family: var(--mono); font-size: 9px; padding: 3px 9px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px; border-radius: 1px; }
+  .badge-done { background: rgba(255,255,255,0.06); color: var(--silver); border: 1px solid var(--border2); }
+  .badge-wip  { background: rgba(255,255,255,0.1);  color: var(--white);  border: 1px solid rgba(255,255,255,0.25); }
+  .badge-next { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── CONTACT ── */
+  #contact { padding: 7rem 3rem; background: var(--bg2); border-top: 1px solid var(--border); text-align: center; }
+  .contact-inner { max-width: 640px; margin: 0 auto; }
+  .contact-big { font-family: var(--display); font-size: clamp(3rem, 7vw, 6rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1; margin-bottom: 1.25rem; color: var(--white); }
+  .contact-big em { font-style: italic; -webkit-text-stroke: 1px var(--silver); color: transparent; }
+  .contact-sub { font-size: 15px; font-weight: 300; color: var(--muted); margin-bottom: 3rem; line-height: 1.8; letter-spacing: 0.01em; }
+  .contact-links { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  /* ── FOOTER ── */
+  footer { padding: 1.75rem 3rem; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .footer-text { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.1em; }
+  .footer-dot { width: 6px; height: 6px; background: var(--white); border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeLeft { from { opacity:0; transform:translate(24px,-50%); } to { opacity:1; transform:translate(0,-50%); } }
+  @keyframes blink    { 0%,100% { opacity:1; } 50% { opacity:0; } }
+  @keyframes pulse    { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.45; transform:scale(.8); } }
+  .reveal { opacity:0; transform:translateY(36px); transition:opacity .7s, transform .7s; }
+  .reveal.visible { opacity:1; transform:translateY(0); }
+
+  /* ── MOBILE ── */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; } .nav-links { display: none; }
+    #hero { padding: 7rem 1.5rem 3rem; } .hero-stats { display: none; }
+    #stack, #projects, #journey, #contact { padding: 4.5rem 1.5rem; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .featured-inner { grid-template-columns: 1fr; }
+    .featured-visual { display: none; }
+    .timeline-header { flex-direction: column; align-items: flex-start; gap: 0; }
+    .timeline-year { font-size: 5rem; }
+    footer { padding: 1.25rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="blockchain-canvas"></canvas>
+
+<nav>
+  <div class="nav-logo">statdapa<span>.dev</span></div>
+  <div class="nav-links">
+    <a href="#stack">Stack</a>
+    <a href="#projects">Projects</a>
+    <a href="#journey">Journey</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">
+      <span class="dot"></span> Available for opportunities
+    </div>
+    <h1 class="hero-name">
+      Statdapa
+      <span class="outlined">Developer</span>
+    </h1>
+    <p class="hero-desc">
+      <strong>Statistics Student</strong> building at the intersection of
+      <strong>AI & Web3</strong> — from LangChain agents to Solidity smart contracts.
+      Based in Semarang, Indonesia.
+    </p>
+    <div class="hero-cta">
+      <a href="#projects" class="btn-primary">View Projects</a>
+      <a href="https://github.com/Statdapa" target="_blank" class="btn-ghost">GitHub ↗</a>
+    </div>
+    <div class="hero-line">Scroll to explore ↓</div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <span class="stat-num">8+</span>
+      <span class="stat-label">Live Projects</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">2</span>
+      <span class="stat-label">Domains</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">∞</span>
+      <span class="stat-label">Learning</span>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ── STACK ── -->
+<section id="stack">
+  <p class="section-eyebrow reveal">Tech Stack</p>
+  <h2 class="section-title reveal">Tools I <em>build</em> with</h2>
+  <div class="stack-grid reveal">
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><linearGradient id="py-a" x1="70.252" y1="1237.476" x2="170.659" y2="1151.089" gradientUnits="userSpaceOnUse" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#5A9FD4"/><stop offset="1" stop-color="#306998"/></linearGradient><linearGradient id="py-b" x1="209.474" y1="1098.811" x2="173.62" y2="1149.537" gradientUnits="userSpaceOnUse" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#FFD43B"/><stop offset="1" stop-color="#FFE873"/></linearGradient><path fill="url(#py-a)" d="M63.391 1.988c-4.222.02-8.252.379-11.8 1.007-10.45 1.846-12.346 5.71-12.346 12.837v9.411h24.693v3.137H29.977c-7.176 0-13.46 4.313-15.426 12.521-2.268 9.405-2.368 15.275 0 25.096 1.755 7.311 5.947 12.519 13.124 12.519h8.491V67.234c0-8.151 7.051-15.34 15.426-15.34h24.665c6.866 0 12.346-5.654 12.346-12.548V15.833c0-6.693-5.646-11.72-12.346-12.837-4.244-.706-8.645-1.027-12.866-1.008zM50.037 9.557c2.55 0 4.634 2.117 4.634 4.721 0 2.593-2.083 4.69-4.634 4.69-2.56 0-4.633-2.097-4.633-4.69-.001-2.604 2.073-4.721 4.633-4.721z"/><path fill="url(#py-b)" d="M91.682 28.38v10.966c0 8.5-7.208 15.655-15.426 15.655H51.591c-6.756 0-12.346 5.783-12.346 12.549v23.515c0 6.691 5.818 10.628 12.346 12.547 7.816 2.297 15.312 2.713 24.665 0 6.216-1.801 12.346-5.423 12.346-12.547v-9.412H63.938v-3.138h37.012c7.176 0 9.852-5.005 12.348-12.519 2.578-7.735 2.467-15.174 0-25.096-1.774-7.145-5.161-12.521-12.348-12.521h-9.268zM77.809 87.927c2.561 0 4.634 2.097 4.634 4.692 0 2.602-2.074 4.719-4.634 4.719-2.55 0-4.633-2.117-4.633-4.719 0-2.595 2.083-4.692 4.633-4.692z"/></svg>
+      </div>
+      <div class="stack-name">Python</div>
+      <div class="stack-type">PRIMARY LANGUAGE</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 100 100" fill="none"><rect width="100" height="100" rx="16" fill="#1C3A5E"/><path d="M30 70V30h10l10 25 10-25h10v40H60V45L50 68h-4L36 45v25H30z" fill="#60A5FA"/><circle cx="75" cy="55" r="8" fill="#34D399"/></svg>
+      </div>
+      <div class="stack-name">LangChain</div>
+      <div class="stack-type">AI FRAMEWORK</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#4DABCF" d="M116.641 32.856L64.08 2.241a.473.473 0 00-.473 0L11.359 32.856a.473.473 0 00-.236.41v61.468c0 .169.09.325.236.41l52.561 30.615a.473.473 0 00.473 0l52.561-30.615a.473.473 0 00.236-.41V33.266a.473.473 0 00-.549-.41z"/><path fill="#fff" d="M80.442 74.984c0 4.354-1.682 7.408-4.566 8.684-2.474 1.1-5.37.82-7.843-.747l-24.68-15.97V51.068l24.68-15.97c2.474-1.566 5.369-1.847 7.843-.747 2.884 1.276 4.566 4.33 4.566 8.684v31.949z"/></svg>
+      </div>
+      <div class="stack-name">Pandas / NumPy</div>
+      <div class="stack-type">DATA PROCESSING</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#e44d26" d="M19.037 113.876L9.032 1.661h109.936l-10.016 112.198-45.019 12.48z"/><path fill="#f16529" d="M64 116.8l36.378-10.086 8.559-95.878H64z"/><path fill="#ebebeb" d="M64 52.455H45.788L44.53 38.361H64V24.599H29.333l.337 3.752 3.447 38.637H64zm0 35.743l-.061.017-15.327-4.14-.979-10.975H33.816l1.928 21.609 28.193 7.826.063-.017z"/><path fill="#fff" d="M63.962 52.455v13.763h16.935l-1.597 17.849-15.338 4.143v14.319l28.215-7.82.207-2.325 3.234-36.233.336-3.696h-3.708zm0-27.856v13.762h33.244l.276-3.092.628-6.978.329-3.692z"/></svg>
+      </div>
+      <div class="stack-name">Scikit-learn</div>
+      <div class="stack-type">MACHINE LEARNING</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#F0DB4F" d="M1.408 1.408h125.184v125.185H1.408z"/><path fill="#323330" d="M116.347 96.736c-.917-5.711-4.641-10.508-15.672-14.981-3.832-1.761-8.104-3.022-9.377-5.926-.452-1.69-.512-2.642-.226-3.665.821-3.32 4.784-4.355 7.925-3.403 2.023.678 3.938 2.237 5.093 4.724 5.402-3.498 5.391-3.475 9.163-5.879-1.381-2.141-2.118-3.129-3.022-4.045-3.249-3.629-7.676-5.498-14.756-5.355l-3.688.477c-3.534.893-6.902 2.748-8.877 5.235-5.926 6.724-4.236 18.492 2.975 23.335 7.104 5.332 17.54 6.545 18.873 11.531 1.297 6.104-4.486 8.08-10.234 7.378-4.236-.881-6.592-3.034-9.139-6.949-4.688 2.713-4.688 2.713-9.508 5.485 1.143 2.499 2.344 3.63 4.26 5.795 9.068 9.198 31.76 8.746 35.83-5.176.165-.478 1.261-3.666.38-8.581zM69.462 58.943H57.753l-.048 30.272c0 6.438.333 12.34-.714 14.149-1.713 3.558-6.152 3.117-8.175 2.427-2.059-1.012-3.106-2.451-4.319-4.485-.333-.584-.583-1.036-.667-1.071l-9.52 5.83c1.583 3.249 3.915 6.069 6.902 7.901 4.462 2.678 10.459 3.499 16.731 2.059 4.082-1.189 7.604-3.652 9.448-7.401 2.666-4.915 2.094-10.864 2.07-17.444.06-10.735.001-21.468.001-32.237z"/></svg>
+      </div>
+      <div class="stack-name">JavaScript</div>
+      <div class="stack-type">FRONTEND + WEB3</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#61DAFB" d="M64 49.69c-7.9 0-14.31 6.41-14.31 14.31S56.1 78.31 64 78.31 78.31 71.9 78.31 64 71.9 49.69 64 49.69zm0 23.62c-5.14 0-9.31-4.18-9.31-9.31s4.17-9.31 9.31-9.31S73.31 58.86 73.31 64 69.14 73.31 64 73.31z"/><path fill="#61DAFB" d="M64 37.81c-3.07 0-6.08.34-8.94.96C51.73 24.74 46.05 16 39.21 16c-8.44 0-15.21 14.33-15.21 32s6.77 32 15.21 32c2.8 0 5.43-1.47 7.8-4.08C50.48 80.46 57.07 82 64 82c6.93 0 13.52-1.54 16.99-6.08 2.37 2.61 5 4.08 7.8 4.08C97.23 80 104 65.67 104 48S97.23 16 88.79 16c-6.84 0-12.52 8.74-15.85 21.77A45.4 45.4 0 0064 37.81z"/></svg>
+      </div>
+      <div class="stack-name">React + Vite</div>
+      <div class="stack-type">FRONTEND</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#fff" d="M64 5.16L9.16 37.58v49.85L64 122.84l54.84-35.41V37.58L64 5.16zm0 8.65l46.5 29.42v42.54L64 114.19 17.5 85.77V43.23L64 13.81z"/><path fill="#627EEA" d="M64 5.16v49.3l42.5 25.31L64 5.16z"/><path fill="#627EEA" d="M64 128v-38.23l-46.5-29.54L64 128z" opacity=".6"/><path fill="#627EEA" d="M64 54.46L17.5 79.77 64 108.31l46.5-28.54L64 54.46z" opacity=".2"/><path fill="#627EEA" d="M64 54.46v53.85l46.5-28.54L64 54.46z" opacity=".6"/><path fill="#627EEA" d="M64 5.16L17.5 79.77 64 54.46V5.16z" opacity=".6"/></svg>
+      </div>
+      <div class="stack-name">Ethers.js</div>
+      <div class="stack-type">WEB3 LIBRARY</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#fff" d="M64 8L20 32v64l44 24 44-24V32L64 8zm0 8.97L100.55 36 64 55.03 27.45 36 64 16.97zM24 40.55l36 19.64V113L24 93.37V40.55zm80 0v52.82L68 113V60.19l36-19.64z"/></svg>
+      </div>
+      <div class="stack-name">Solidity</div>
+      <div class="stack-type">SMART CONTRACTS</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#fff" d="M114 64c0 27.614-22.386 50-50 50S14 91.614 14 64 36.386 14 64 14s50 22.386 50 50z"/><path fill="#1c1c1e" d="M64 20c-24.3 0-44 19.7-44 44s19.7 44 44 44 44-19.7 44-44-19.7-44-44-44zm0 6c20.99 0 38 17.01 38 38S84.99 102 64 102 26 84.99 26 64s17.01-38 38-38z"/><path fill="#f7c948" d="M44 64l14 14 26-28" stroke="#f7c948" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      </div>
+      <div class="stack-name">Hardhat</div>
+      <div class="stack-type">EVM TOOLCHAIN</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#375BD2" d="M64 8C33.072 8 8 33.072 8 64s25.072 56 56 56 56-25.072 56-56S94.928 8 64 8z"/><path fill="#fff" d="M85.76 45.76L70.08 82.24H57.92L42.24 45.76h12.16l9.6 26.24 9.6-26.24H85.76z"/></svg>
+      </div>
+      <div class="stack-name">Chainlink VRF</div>
+      <div class="stack-type">RANDOMNESS ORACLE</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#336791" d="M64 8C33.072 8 8 33.072 8 64s25.072 56 56 56 56-25.072 56-56S94.928 8 64 8z"/><path fill="#fff" d="M88 50H40v8h48v-8zm0 12H40v8h48v-8zm0 12H40v8h48v-8zm-16 12H40v8h32v-8z"/></svg>
+      </div>
+      <div class="stack-name">SQLite</div>
+      <div class="stack-type">DATA PERSISTENCE</div>
+    </div>
+
+    <div class="stack-item">
+      <div class="stack-icon">
+        <svg viewBox="0 0 128 128"><path fill="#e44d26" d="M64 16L20 112h20l8-20h32l8 20h20L64 16zm0 24l12 32H52L64 40z"/></svg>
+      </div>
+      <div class="stack-name">SPSS / EViews</div>
+      <div class="stack-type">STATISTICAL TOOLS</div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ── PROJECTS ── -->
+<section id="projects">
+  <div class="projects-inner">
+    <p class="section-eyebrow reveal">Work</p>
+    <h2 class="section-title reveal">Featured <em>Projects</em></h2>
+    <div class="projects-grid">
+
+      <a class="project-card featured" href="https://github.com/Statdapa/ai-agent" target="_blank">
+        <div class="featured-inner">
+          <div>
+            <div class="project-num">PROJECT_01 / AI + CRYPTO · OKX COMPETITION</div>
+            <div class="project-title">Crypto AI Trading Agent</div>
+            <div class="project-sub">Multi-coin Signal Agent · LangChain · Telegram Bot</div>
+            <p class="project-desc">Production-grade AI trading agent generating BUY/HOLD/SELL signals for BTC and FET using RSI, MA7/MA14, and Fear & Greed Index. Aggregates real-time news from 5 major crypto sources with SQLite persistence and delivers signals via Telegram Bot. Submitted as OKX competition entry.</p>
+            <div class="project-tags">
+              <span class="tag hi">AI AGENT</span><span class="tag hi">OKX</span>
+              <span class="tag">Python</span><span class="tag">LangChain</span>
+              <span class="tag">SQLite</span><span class="tag">Telegram Bot</span><span class="tag">RSI/MA</span>
+            </div>
+            <div class="project-links"><span class="project-link">View on GitHub</span></div>
+          </div>
+          <div class="featured-visual">
+            <div class="terminal-line"><span class="terminal-prompt">$</span><span class="terminal-cmd"> python agent.py</span></div>
+            <div class="terminal-line"><span class="terminal-out hi">Crypto AI Trading Agent v2.0</span></div>
+            <div class="terminal-line"><span class="terminal-out">Fetching BTC, FET market data...</span></div>
+            <div class="terminal-line"><span class="terminal-out hi">RSI(14): 42.3 | MA7 &lt; MA14</span></div>
+            <div class="terminal-line"><span class="terminal-out hi">Fear &amp; Greed: 28 (Fear)</span></div>
+            <div class="terminal-line" style="margin-top:8px;"><span class="terminal-out hi">Signal: HOLD (conf: 72%)</span></div>
+            <div class="terminal-line"><span class="terminal-out">Sending to Telegram... done</span></div>
+            <div class="terminal-line"><span class="terminal-out">News aggregated: 5 sources</span></div>
+            <div class="terminal-line"><span class="terminal-prompt">_</span><span class="terminal-cursor"></span></div>
+          </div>
+        </div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/defi-staking-dapp" target="_blank">
+        <div class="project-num">PROJECT_02 / WEB3 · DEFI</div>
+        <div class="project-title">StakeVault</div>
+        <div class="project-sub">DeFi Staking Protocol · Sepolia Testnet</div>
+        <p class="project-desc">ERC-20 staking protocol using Synthetix-style reward mechanism. Users stake tokens and earn yield automatically calculated per second. Full React frontend with live APY estimation.</p>
+        <div class="project-tags"><span class="tag hi">DEFI</span><span class="tag">Solidity</span><span class="tag">Hardhat</span><span class="tag">React</span><span class="tag">Ethers.js</span><span class="tag">OpenZeppelin</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/NFT-Collection" target="_blank">
+        <div class="project-num">PROJECT_03 / WEB3 · NFT</div>
+        <div class="project-title">NFT Collection</div>
+        <div class="project-sub">ERC-721 · IPFS · Minting dApp</div>
+        <p class="project-desc">100-piece NFT collection with metadata stored on IPFS via Pinata. Full minting website with MetaMask integration, per-wallet mint limits, and owner controls.</p>
+        <div class="project-tags"><span class="tag hi">NFT</span><span class="tag">ERC-721</span><span class="tag">IPFS</span><span class="tag">Pinata</span><span class="tag">React</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/erc20-token" target="_blank">
+        <div class="project-num">PROJECT_04 / WEB3 · TOKEN</div>
+        <div class="project-title">ERC-20 Token</div>
+        <div class="project-sub">Custom Token · Buy · Transfer · Burn</div>
+        <p class="project-desc">Full-stack ERC-20 token with buy, transfer, and burn functionality. React dApp with live blockchain data, MetaMask wallet connection, and auto network switching.</p>
+        <div class="project-tags"><span class="tag hi">ERC-20</span><span class="tag">Solidity</span><span class="tag">OpenZeppelin</span><span class="tag">React</span><span class="tag">Ethers.js</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/mini-dex" target="_blank">
+        <div class="project-num">PROJECT_05 / WEB3 · DEFI</div>
+        <div class="project-title">Mini DEX — AMM</div>
+        <div class="project-sub">Automated Market Maker · Uniswap-style x·y=k</div>
+        <p class="project-desc">Decentralized exchange built on constant product formula. Supports token swaps and liquidity provisioning with on-chain price discovery. Full React frontend.</p>
+        <div class="project-tags"><span class="tag hi">DEX</span><span class="tag hi">AMM</span><span class="tag">Solidity</span><span class="tag">React</span><span class="tag">Ethers.js</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/dao-voting" target="_blank">
+        <div class="project-num">PROJECT_06 / WEB3 · GOVERNANCE</div>
+        <div class="project-title">DAO + Voting System</div>
+        <div class="project-sub">On-Chain Governance · Timelock Controller</div>
+        <p class="project-desc">Fully on-chain DAO with proposal creation, token-weighted voting, quorum enforcement, and timelock execution. Built with OpenZeppelin Governor contracts.</p>
+        <div class="project-tags"><span class="tag hi">DAO</span><span class="tag hi">GOVERNANCE</span><span class="tag">Solidity</span><span class="tag">OpenZeppelin</span><span class="tag">React</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/decentralized-lottery" target="_blank">
+        <div class="project-num">PROJECT_07 / WEB3 · CHAINLINK</div>
+        <div class="project-title">Decentralized Lottery</div>
+        <div class="project-sub">Chainlink VRF · Provably Fair Randomness</div>
+        <p class="project-desc">Provably-fair lottery smart contract using Chainlink VRF for verifiable on-chain randomness. Subscription-based VRF fulfillment with automated winner selection.</p>
+        <div class="project-tags"><span class="tag hi">CHAINLINK VRF</span><span class="tag">Solidity</span><span class="tag">Hardhat</span><span class="tag">Randomness</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+      <a class="project-card" href="https://github.com/Statdapa/ai-agent" target="_blank">
+        <div class="project-num">PROJECT_08 / AI + WEB3</div>
+        <div class="project-title">AI + Web3 On-Chain Agent</div>
+        <div class="project-sub">LangChain · Web3.py · On-Chain Analytics</div>
+        <p class="project-desc">Extended AI agent that reads and interprets live on-chain data — wallet balances, transaction history, and DeFi contract state — via natural language queries. Bridges AI reasoning with blockchain analytics.</p>
+        <div class="project-tags"><span class="tag hi">AI + WEB3</span><span class="tag">LangChain</span><span class="tag">Web3.py</span><span class="tag">Python</span><span class="tag">DeFi Analytics</span></div>
+        <div class="project-links"><span class="project-link">View on GitHub</span></div>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── JOURNEY ── -->
+<section id="journey">
+  <div style="max-width:1160px;margin:0 auto;padding:7rem 3rem;">
+    <div class="timeline-header">
+      <div>
+        <p class="section-eyebrow reveal">Timeline</p>
+        <h2 class="section-title reveal" style="margin-bottom:0;">Learning <em>Journey</em></h2>
+      </div>
+      <div class="timeline-year reveal">2026</div>
+    </div>
+    <div class="timeline reveal">
+      <div class="timeline-item">
+        <span class="timeline-badge badge-done">Completed</span>
+        <div class="timeline-date">2024 — 2025</div>
+        <div class="timeline-title">Python, Statistics & Data Science</div>
+        <div class="timeline-desc">Pandas, NumPy, Matplotlib, Seaborn, Scikit-learn, SPSS, EViews, Minitab</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-badge badge-done">Completed</span>
+        <div class="timeline-date">Early 2025</div>
+        <div class="timeline-title">AI Agent Development</div>
+        <div class="timeline-desc">Built Crypto AI Trading Agent using LangChain with RSI signals, Fear & Greed Index, news aggregation, and Telegram Bot delivery. Submitted to OKX competition.</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-badge badge-done">Completed</span>
+        <div class="timeline-date">Mid 2025 — Early 2026</div>
+        <div class="timeline-title">Web3 & Smart Contract Development</div>
+        <div class="timeline-desc">ERC-20 Token → NFT Collection → DeFi Staking → Mini DEX → DAO + Voting → Decentralized Lottery. All deployed on Sepolia Testnet.</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-badge badge-done">Completed</span>
+        <div class="timeline-date">Early 2026</div>
+        <div class="timeline-title">AI + Web3 On-Chain Agent</div>
+        <div class="timeline-desc">Merged AI reasoning with live on-chain data — wallet queries, DeFi analytics, and transaction history via natural language.</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-badge badge-wip">In Progress</span>
+        <div class="timeline-date">2026 — Now</div>
+        <div class="timeline-title">JavaScript & Solidity Deep Dive</div>
+        <div class="timeline-desc">Deepening understanding of JavaScript fundamentals and advanced Solidity patterns — security, gas optimization, and protocol architecture.</div>
+      </div>
+      <div class="timeline-item upcoming">
+        <span class="timeline-badge badge-next">Next</span>
+        <div class="timeline-date">2026 — Upcoming</div>
+        <div class="timeline-title">Smart Contract Security & Mainnet</div>
+        <div class="timeline-desc">Security patterns, vulnerability detection, audit methodology, and eventual mainnet deployment.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ── CONTACT ── -->
+<section id="contact">
+  <div class="contact-inner reveal">
+    <p class="section-eyebrow" style="justify-content:center;">Contact</p>
+    <h2 class="contact-big">Let's <em>Build</em><br>Together</h2>
+    <p class="contact-sub">Open to collaboration, internships, and junior roles in AI, Web3, or Data Science.</p>
+    <div class="contact-links">
+      <a href="https://github.com/Statdapa" target="_blank" class="btn-primary">GitHub</a>
+      <a href="https://www.linkedin.com/in/gilbert-geraldo-purba-bab0aa28b" target="_blank" class="btn-ghost">LinkedIn</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-text">© 2026 Statdapa — Built with HTML, CSS & JS</div>
+  <div class="footer-dot"></div>
+</footer>
+
+<script>
+/* ── INTERSECTION OBSERVER ── */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+/* ── BLOCKCHAIN CANVAS ── */
+(function(){
+  const canvas = document.getElementById('blockchain-canvas');
+  const ctx    = canvas.getContext('2d');
+  const NODE_COUNT = 65;
+  const MAX_DIST   = 160;
+  const SPEED      = 0.28;
+
+  function resize(){
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const nodes = Array.from({length: NODE_COUNT}, () => ({
+    x:  Math.random() * window.innerWidth,
+    y:  Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * SPEED,
+    vy: (Math.random() - 0.5) * SPEED,
+    r:  1.5 + Math.random() * 1.5,
+  }));
+
+  let frame = 0;
+  function draw(){
+    frame++;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0) { n.x = 0; n.vx *= -1; }
+      if (n.x > canvas.width)  { n.x = canvas.width;  n.vx *= -1; }
+      if (n.y < 0) { n.y = 0; n.vy *= -1; }
+      if (n.y > canvas.height) { n.y = canvas.height; n.vy *= -1; }
+    });
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < MAX_DIST) {
+          const alpha = (1 - (d / MAX_DIST)) * 0.3;
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+          ctx.lineWidth = 0.6;
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+    nodes.forEach(n => {
+      const glow = (Math.sin(frame * 0.018 + n.x * 0.01) + 1) * 0.5;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r + glow * 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.08 + glow * 0.1})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + glow * 0.2})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
